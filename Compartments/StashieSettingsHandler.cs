@@ -139,13 +139,23 @@ public class StashieSettingsHandler
             };
     }
 
+    // The full "Reload config" action: reload the active filter file into the stashing engine and
+    // rebuild the stash-tab assignment menu so added/removed filters appear. Shared by the manual
+    // "Reload config" button and the editor's save / auto-save paths, so edits apply live without a
+    // manual reload. GenerateTabMenu iterates Main.currentFilter, so guard against a missing file.
+    public static void ReloadConfig()
+    {
+        FilterManager.LoadCustomFilters();
+        if (Main.currentFilter != null)
+            GenerateTabMenu();
+    }
+
     public static void DrawReloadConfigButton()
     {
         if (!ImGui.Button("Reload config"))
             return;
 
-        FilterManager.LoadCustomFilters();
-        GenerateTabMenu();
+        ReloadConfig();
         DebugWindow.LogMsg("Reloaded Stashie config", 2, Color.LimeGreen);
     }
 

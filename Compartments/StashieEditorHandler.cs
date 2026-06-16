@@ -80,7 +80,8 @@ public class StashieEditorHandler
     }
 
     // Writes the in-memory editor model to the current filter file. If that file is the one the
-    // stashing engine is using, reload it so edits take effect without a manual reload.
+    // stashing engine is using, run the full config reload (rules + tab-assignment menu) so edits
+    // take effect without a manual "Reload config".
     public static void SaveCurrentFilter()
     {
         var name = !string.IsNullOrEmpty(FileSaveName) ? FileSaveName : SelectedFileName;
@@ -97,7 +98,7 @@ public class StashieEditorHandler
         _autoSaveStatus = $"saved {DateTime.Now:HH:mm:ss}";
 
         if (name == Main.Settings.FilterFile.Value)
-            FilterManager.LoadCustomFilters();
+            StashieSettingsHandler.ReloadConfig();
     }
 
     // Called every frame the Filter Editor tab is open. Writes the editor model to the current
@@ -127,10 +128,12 @@ public class StashieEditorHandler
         _lastSavedJson = json;
         _pendingJson = null;
 
-        // Reload into the running engine when the saved file is the active filter file, mirroring
-        // the manual Save button so auto-saved edits apply live.
+        // Full config reload (engine rules + tab-assignment menu) when the saved file is the active
+        // filter file, mirroring the manual "Reload config" button so auto-saved edits apply live
+        // without it. GenerateTabMenu alone was missing before, so new filters didn't show up in the
+        // tab list until a manual reload.
         var reloaded = name == Main.Settings.FilterFile.Value;
-        if (reloaded) FilterManager.LoadCustomFilters();
+        if (reloaded) StashieSettingsHandler.ReloadConfig();
         _autoSaveStatus = $"{(reloaded ? "auto-saved + reloaded" : "auto-saved")} {DateTime.Now:HH:mm:ss}";
     }
 
