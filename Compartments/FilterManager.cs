@@ -87,6 +87,11 @@ internal class FilterManager
         var invItems = _serverData.PlayerInventories[0].Inventory.InventorySlotItems;
 
         await TaskUtils.CheckEveryFrameWithThrow(() => invItems != null, new CancellationTokenSource(500).Token);
+
+        // Drop locks whose item is no longer in the inventory (keeps the persisted set from
+        // accumulating stale entries). Safe here: stable, complete inventory read; no item dragging.
+        DynamicIgnore.PruneToInventory(invItems);
+
         Main.DropItems = [];
         Main.ClickWindowOffset = Main.GameController.Window.GetWindowRectangle().TopLeft;
 
@@ -96,6 +101,9 @@ internal class FilterManager
                 continue;
 
             if (Utility.CheckIgnoreCells(invItem, (12, 5), Main.Settings.IgnoredCells))
+                continue;
+
+            if (DynamicIgnore.IsLocked(invItem.Item))
                 continue;
 
             var testItem = new ItemData(invItem.Item, Main.GameController);

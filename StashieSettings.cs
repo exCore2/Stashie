@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Drawing;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
 using ExileCore2.Shared.Attributes;
@@ -45,6 +46,27 @@ public class StashieSettings : ISettings
     [Menu("Keep Highest TP Scroll Stack")] public ToggleNode KeepHighestTPStack { get; set; } = new(false);
 
     [Menu("Keep Highest ID Scroll Stack")] public ToggleNode KeepHighestIDStack { get; set; } = new(false);
+
+    [Menu("Enable Dynamic Ignore",
+        "Middle-click an inventory item to lock it. Locked items are skipped when stashing and marked with a lock icon, no matter which cell they are in. Locks persist across restarts and are dropped automatically once the item is no longer in your inventory.")]
+    public ToggleNode EnableDynamicIgnore { get; set; } = new(true);
+
+    [Menu("Dynamic Ignore: Lock/Unlock Hotkey",
+        "Hover an inventory item and press this to lock or unlock it. Default: middle mouse button.")]
+    public HotkeyNode DynamicIgnoreHotkey { get; set; } = Keys.MButton;
+
+    [Menu("Dynamic Ignore: Icon Tint", "Tints the lock icon. White shows the icon's original colors.")]
+    public ColorNode DynamicIgnoreIconTint { get; set; } = new(Color.White);
+
+    [Menu("Dynamic Ignore: Icon Size (% of cell)", "Lock icon edge length as a percentage of the item cell.")]
+    public RangeNode<int> DynamicIgnoreIconSizePercent { get; set; } = new(30, 20, 100);
+
+    [Menu("Dynamic Ignore: Icon Corner", "Which corner of the item cell the lock icon sits in.")]
+    public ListNode DynamicIgnoreIconCorner { get; set; } = new() { Value = "Top-Right" };
+
+    // Persisted set of locked item fingerprints. No [Menu] -> hidden from UI but serialized to
+    // the plugin's settings JSON (like IgnoredCells). Self-pruned at stash time. See DynamicIgnore.
+    public List<string> LockedItemFingerprints { get; set; } = new();
 
     public int[,] IgnoredCells { get; set; } = new int[5, 12];
 

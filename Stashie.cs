@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
 using ExileCore2;
 using ImGuiNET;
 using Stashie.Classes;
@@ -53,9 +55,29 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
         Utility.SetupOrClose();
 
         Input.RegisterKey(Settings.DropHotkey);
+        Input.RegisterKey(Settings.DynamicIgnoreHotkey.Value);
 
         Settings.DropHotkey.OnValueChanged += () => { Input.RegisterKey(Settings.DropHotkey); };
+        Settings.DynamicIgnoreHotkey.OnValueChanged += () => { Input.RegisterKey(Settings.DynamicIgnoreHotkey.Value); };
         Settings.FilterFile.OnValueSelected = _ => FilterManager.LoadCustomFilters();
+
+        // Dynamic-ignore lock icon: register the texture once. If it can't be found, DrawIcons
+        // falls back to a primitive marker, so this is non-fatal.
+        if (!Graphics.InitImage(DynamicIgnore.LockImageName, Path.Combine(DirectoryFullName, "images", "lock.png")))
+        {
+            var asmDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            if (asmDir == null ||
+                !Graphics.InitImage(DynamicIgnore.LockImageName, Path.Combine(asmDir, "images", "lock.png")))
+            {
+                LogError("Stashie: lock.png not found; dynamic-ignore will use a fallback marker.");
+            }
+        }
+
+        // ListNode options are not serialized — repopulate them every load.
+        Settings.DynamicIgnoreIconCorner.SetListValues(
+            new List<string> { "Top-Right", "Top-Left", "Bottom-Right", "Bottom-Left" });
+        if (string.IsNullOrEmpty(Settings.DynamicIgnoreIconCorner.Value))
+            Settings.DynamicIgnoreIconCorner.Value = "Top-Right";
 
         return true;
     }
@@ -64,6 +86,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
     {
         try
         {
+            DynamicIgnore.DrawIcons();
+
             if (Settings.InspectInventoryItems)
                 GameController.InspectObject(FilterManager.GetInventoryItems(), "Stashie item data");
         }
@@ -126,6 +150,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
 
     public override void Tick()
     {
+        DynamicIgnore.HandleHotkey();
+
         if (!StashingRequirementsMet())
         {
             TaskRunner.Stop("Stashie_DropItemsToStash");
