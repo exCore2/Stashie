@@ -393,12 +393,30 @@ public static class FilterBuilderEditor
         if (meta.Count > 0) ImGui.TextDisabled(string.Join("  -  ", meta));
 
         // Attribute quick-adds (Class, Base, Rarity, flags, sockets), one row each.
-        foreach (var c in chips.Where(c => c.Category != ChipCategory.Mod && MatchesSearch(c)))
+        foreach (var c in chips.Where(c => c.Category is not (ChipCategory.Mod or ChipCategory.Stat) && MatchesSearch(c)))
         {
             ImGui.PushID(c.DedupKey);
             if (AddButton("+", canAdd)) AddChipToSelected(c);
             ImGui.SameLine();
             ImGui.TextUnformatted(AttrLabel(c));
+            ImGui.PopID();
+        }
+
+        // Rich stats (the tooltip's augmented header block): Item Level, Quality, Map tier/rarity/
+        // quantity/pack size, and aggregated GameStats. Each adds a ">= current value" condition.
+        var stats = chips.Where(c => c.Category == ChipCategory.Stat && MatchesSearch(c)).ToList();
+        if (stats.Count > 0) ImGui.TextDisabled("stats");
+        foreach (var c in stats)
+        {
+            ImGui.PushID(c.DedupKey);
+            if (AddButton("+", canAdd)) AddChipToSelected(c);
+            ImGui.SameLine();
+            ImGui.TextUnformatted(c.Display);
+            ImGui.SameLine();
+            if (c.Mod is { MatchByStat: true })
+                ImGui.TextDisabled($">= {c.Mod.Threshold}");
+            else if (!string.IsNullOrEmpty(c.Value))
+                ImGui.TextDisabled($"{c.Operator} {c.Value}");
             ImGui.PopID();
         }
 

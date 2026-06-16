@@ -12,7 +12,7 @@ using static Stashie.StashieCore;
 
 namespace Stashie.Compartments;
 
-public enum ChipCategory { Class, Base, Rarity, Flag, Socket, Mod }
+public enum ChipCategory { Class, Base, Rarity, Stat, Flag, Socket, Mod }
 
 public class Chip
 {
@@ -154,6 +154,15 @@ public static class ItemScanner
                 Attribute = "Rarity", Operator = "==", Value = rarityName,
                 DedupKey = "Rarity:" + rarityName };
 
+        // Rich header data (the tooltip's "augmented" block): Item Level, Quality, Map tier/rarity/
+        // quantity/pack size, and aggregated GameStats (Item Rarity, Monster Rarity, Waystone Drop
+        // Chance, Revives, ...). Isolated like the other sections so an unreadable item just yields
+        // fewer chips and self-heals on a later frame.
+        List<Chip> stats;
+        try { stats = StatChips(item).ToList(); } catch { stats = []; }
+        foreach (var chip in stats)
+            yield return chip;
+
         List<(string key, string display)> flags;
         try { flags = BoolFlags(item).ToList(); } catch { flags = []; }
         foreach (var (key, display) in flags)
@@ -247,5 +256,129 @@ public static class ItemScanner
     private static string[] ResolveGameStats(ItemMod mod)
     {
         return System.Array.Empty<string>();
+    }
+
+    // ---- Rich stat chips (tooltip "augmented" header block) ---------------------------------
+
+    // Whether a stat's ItemStats DSL compiles on the live IFL, cached. Guards against GameStat
+    // values that have no enum name (ToString() yields a number), which wouldn't compile.
+    private static readonly Dictionary<string, bool> _statCompileCache = new();
+
+    // Clean labels for the map reward stats, matching the in-game tooltip's augmented header. Any
+    // other "...FinalFromMap" stat (future additions) falls back to a cleaned-up name.
+    private static readonly Dictionary<string, string> MapRewardLabels = new(StringComparer.Ordinal)
+    {
+        ["MapItemDropRarityPctFinalFromMap"] = "Item Rarity",
+        ["MapItemDropQuantityPctFinalFromMap"] = "Item Quantity",
+        ["MapPackSizePctFinalFromMap"] = "Pack Size",
+        ["MapMapItemDropChancePctFinalFromMap"] = "Waystone Drop Chance",
+        ["MapNumberOfMagicAndRarePacksPctFinalAndRareMonsterModifiersChancePctFinalFromMap"] = "Monster Rarity",
+    };
+
+    // The header data the tooltip shows above the mod list: scalars (Item Level, Quality, Map Tier)
+    // plus the map reward block (Item Rarity, Pack Size, Monster Rarity, Waystone Drop Chance). Each
+    // emits a chip that adds a ">= current value" condition.
+    internal static IEnumerable<Chip> StatChips(ItemData item)
+    {
+        var ilvl = TryRead(() => item.ItemLevel, 0);
+        if (ilvl > 0 && AttributeCatalog.Find("ItemLevel") != null)
+            yield return ScalarChip("ItemLevel", "Item Level", ilvl);
+
+        var quality = TryRead(() => item.ItemQuality, 0);
+        if (quality > 0 && AttributeCatalog.Find("ItemQuality") != null)
+            yield return ScalarChip("ItemQuality", "Quality", quality);
+
+        // MapInfo.Tier is the one MapInfo field IFL actually fills. Rarity/Quantity/PackSize read 0
+        // (IFL reads the non-"FinalFromMap" stat keys, which waystones don't carry), so the real
+        // reward values come through the aggregated ItemStats below instead.
+        var map = TryRead(() => item.MapInfo);
+        if (map != null && TryRead(() => map.IsMap, false) && map.Tier > 0 &&
+            AttributeCatalog.Find("MapTier") != null)
+            yield return ScalarChip("MapTier", "Map Tier", map.Tier);
+
+        var arm = TryRead(() => item.ArmourInfo);
+        if (arm != null)
+        {
+            if (arm.Armour > 0 && AttributeCatalog.Find("Armour") != null)
+                yield return ScalarChip("Armour", "Base Armour", arm.Armour);
+            if (arm.Evasion > 0 && AttributeCatalog.Find("Evasion") != null)
+                yield return ScalarChip("Evasion", "Base Evasion", arm.Evasion);
+            if (arm.ES > 0 && AttributeCatalog.Find("EnergyShield") != null)
+                yield return ScalarChip("EnergyShield", "Base Energy Shield", arm.ES);
+        }
+
+        IReadOnlyDictionary<GameStat, int> agg = null;
+        try { agg = item.ItemStats; } catch { agg = null; }
+        if (agg == null) yield break;
+
+        foreach (var kv in agg)
+        {
+            var name = kv.Key.ToString();
+            if (name.IndexOf("FinalFromMap", StringComparison.Ordinal) < 0) continue; // reward block only
+            if (!StatCompiles(name)) continue;                                         // unnamed GameStat guard
+
+            var label = MapRewardLabels.TryGetValue(name, out var l) ? l : CleanHumanize(name);
+
+            yield return new Chip
+            {
+                Category = ChipCategory.Stat,
+                Display = label,
+                DedupKey = "Stat:" + name,
+                Mod = new ModRef
+                {
+                    Display = label,
+                    MatchByStat = true,
+                    GameStats = [name],
+                    Mode = "Value",
+                    Threshold = kv.Value,
+                }
+            };
+        }
+    }
+
+    // Scalar attribute chip (Item Level, Quality, Map Tier). Display is the bare label; the card
+    // appends ">= value" from Operator/Value. Compiles via AttributeCatalog (caller checks the key).
+    private static Chip ScalarChip(string attrKey, string display, int value) => new()
+    {
+        Category = ChipCategory.Stat,
+        Display = display,
+        Attribute = attrKey,
+        Operator = ">=",
+        Value = value.ToString(),
+        DedupKey = "Stat:" + attrKey,
+    };
+
+    // Fallback label for a "...FinalFromMap" reward stat not in MapRewardLabels: drop the noisy
+    // suffixes/prefix, then split, e.g. "MapItemDropRarityPctFinalFromMap" -> "Item Drop Rarity".
+    private static string CleanHumanize(string enumName)
+    {
+        var s = (enumName ?? "").Replace("FinalFromMap", "").Replace("Pct", "");
+        if (s.StartsWith("Map", StringComparison.Ordinal)) s = s.Substring(3);
+        return Humanize(s);
+    }
+
+    // Splits a PascalCase identifier into words, e.g. "ItemDropRarity" -> "Item Drop Rarity".
+    private static string Humanize(string enumName)
+    {
+        if (string.IsNullOrEmpty(enumName)) return enumName;
+        var sb = new System.Text.StringBuilder(enumName.Length + 8);
+        for (var i = 0; i < enumName.Length; i++)
+        {
+            var c = enumName[i];
+            if (i > 0 && char.IsUpper(c) && !char.IsUpper(enumName[i - 1])) sb.Append(' ');
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    // True if `ItemStats[GameStat.X] >= 0` compiles on the live IFL — i.e. X is a named GameStat
+    // member. IFL uses Dynamic LINQ, so the indexer (not the GetValueOrDefault extension) is the
+    // form that resolves. Cached per stat name.
+    private static bool StatCompiles(string statName)
+    {
+        if (_statCompileCache.TryGetValue(statName, out var ok)) return ok;
+        ok = QueryCompiler.Validate($"ItemStats[GameStat.{statName}] >= 0").ok;
+        _statCompileCache[statName] = ok;
+        return ok;
     }
 }

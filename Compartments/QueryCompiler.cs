@@ -77,7 +77,10 @@ public static class QueryCompiler
         if (m.MatchByStat)
         {
             var stat = m.GameStats != null && m.GameStats.Length > 0 ? m.GameStats[0] : "";
-            return $"ItemStats.GetValueOrDefault(GameStat.{stat}) >= {m.Threshold}";
+            // IFL's query language is Dynamic LINQ, not C#: GetValueOrDefault (a System.Collections
+            // extension) isn't registered and won't resolve, but the indexer does. ItemStats is IFL's
+            // DefaultDictionary (missing keys read 0), so the bare indexer is also eval-safe.
+            return $"ItemStats[GameStat.{stat}] >= {m.Threshold}";
         }
 
         if (m.Mode == "Has")
