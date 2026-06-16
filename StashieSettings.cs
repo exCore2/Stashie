@@ -14,6 +14,9 @@ public class StashieSettings : ISettings
     public List<string> AllStashNames = [];
     public Dictionary<string, ListIndexNode> CustomFilterOptions = [];
 
+    // Stash-tab assignment keyed by stable Filter.Id (migrated from CustomFilterOptions).
+    public Dictionary<string, ListIndexNode> FilterTabById = [];
+
     [Menu("Filter File")] public ListNode FilterFile { get; set; } = new();
 
     [Menu("Stash Hotkey")] public HotkeyNode DropHotkey { get; set; } = Keys.F3;
@@ -67,6 +70,10 @@ public class StashieSettings : ISettings
     // Persisted set of locked item fingerprints. No [Menu] -> hidden from UI but serialized to
     // the plugin's settings JSON (like IgnoredCells). Self-pruned at stash time. See DynamicIgnore.
     public List<string> LockedItemFingerprints { get; set; } = new();
+
+    [Menu("Scanner: Grab Hovered Item Hotkey",
+        "In the Filter Editor, hover an item (inventory/stash/ground) and press this to add it to the discovery pool.")]
+    public HotkeyNode ScannerGrabHotkey { get; set; } = Keys.V;
 
     public int[,] IgnoredCells { get; set; } = new int[5, 12];
 

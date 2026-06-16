@@ -61,8 +61,12 @@ public class StashieSettingsHandler
                 ImGui.TextColored(new Vector4N(0f, 1f, 0.022f, 1f), parent.ParentMenuName);
 
                 foreach (var filter in parent.Filters)
-                    if (Main.Settings.CustomFilterOptions.TryGetValue(parent.ParentMenuName + filter.FilterName,
-                            out var indexNode))
+                {
+                    // Render an assignment row for every loaded filter using the StashIndexNode the
+                    // loader already resolved (FilterTabById for editor-created filters, CustomFilterOptions
+                    // for legacy ones). Gating on CustomFilterOptions alone hid editor-created filters.
+                    var indexNode = filter.StashIndexNode;
+                    if (indexNode != null)
                     {
                         var strId = $"{filter.FilterName}##{parent.ParentMenuName + filter.FilterName}";
 
@@ -131,10 +135,7 @@ public class StashieSettingsHandler
 
                         ImGui.EndPopup();
                     }
-                    else
-                    {
-                        indexNode = new ListIndexNode { Value = "Ignore", Index = -1 };
-                    }
+                }
             };
     }
 

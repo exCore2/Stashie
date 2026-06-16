@@ -56,9 +56,11 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
 
         Input.RegisterKey(Settings.DropHotkey);
         Input.RegisterKey(Settings.DynamicIgnoreHotkey.Value);
+        Input.RegisterKey(Settings.ScannerGrabHotkey.Value);
 
         Settings.DropHotkey.OnValueChanged += () => { Input.RegisterKey(Settings.DropHotkey); };
         Settings.DynamicIgnoreHotkey.OnValueChanged += () => { Input.RegisterKey(Settings.DynamicIgnoreHotkey.Value); };
+        Settings.ScannerGrabHotkey.OnValueChanged += () => Input.RegisterKey(Settings.ScannerGrabHotkey.Value);
         Settings.FilterFile.OnValueSelected = _ => FilterManager.LoadCustomFilters();
 
         // Dynamic-ignore lock icon: register the texture once. If it can't be found, DrawIcons
@@ -151,6 +153,7 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
     public override void Tick()
     {
         DynamicIgnore.HandleHotkey();
+        ItemScanner.HandleGrabHotkey();
 
         if (!StashingRequirementsMet())
         {
