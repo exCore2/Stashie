@@ -38,19 +38,45 @@ internal class FilterManager
             {
                 Main.currentFilter = FilterFileHandler.Load($"{Main.Settings.FilterFile.Value}.json", filterFilePath);
 
+                // Rebuilt from scratch below, so clear first — otherwise repeated reloads (manual
+                // Save and now debounced auto-save) keep appending the same nodes and the list the
+                // stash-name coroutine iterates grows unbounded. The node objects persist via
+                // FilterTabById / filter.StashIndexNode, so only the flat lookup list is reset.
+                Main.SettingsListNodes?.Clear();
+
                 foreach (var customFilter in Main.currentFilter)
                 foreach (var filter in customFilter.Filters)
                 {
-                    if (!Main.Settings.CustomFilterOptions.TryGetValue(customFilter.ParentMenuName + filter.FilterName,
-                            out var indexNodeS))
+                    ListIndexNode indexNodeS;
+                    var byId = Main.Settings.FilterTabById;
+                    // CustomFilter.Filter has no Id; match by name back to the editor model to find the Id.
+                    var editorFilter = Main.Settings.CurrentFilterOptions.ParentMenu
+                        .FirstOrDefault(p => p.MenuName == customFilter.ParentMenuName)?.Filters
+                        .FirstOrDefault(ef => ef.FilterName == filter.FilterName);
+
+                    if (editorFilter != null && !string.IsNullOrEmpty(editorFilter.Id) &&
+                        byId.TryGetValue(editorFilter.Id, out var idNode))
+                    {
+                        indexNodeS = idNode;
+                    }
+                    else if (!Main.Settings.CustomFilterOptions.TryGetValue(
+                                 customFilter.ParentMenuName + filter.FilterName, out indexNodeS))
                     {
                         indexNodeS = new ListIndexNode { Value = "Ignore", Index = -1 };
-                        Main.Settings.CustomFilterOptions.Add(customFilter.ParentMenuName + filter.FilterName,
-                            indexNodeS);
+                        Main.Settings.CustomFilterOptions.Add(customFilter.ParentMenuName + filter.FilterName, indexNodeS);
                     }
 
                     filter.StashIndexNode = indexNodeS;
                     Main.SettingsListNodes.Add(indexNodeS);
+                }
+
+                FilterBuilderEditor.EnsureIds();
+                if (Main.Settings.FilterTabById.Count == 0 && Main.Settings.CustomFilterOptions.Count > 0)
+                {
+                    Main.Settings.FilterTabById = TabAssignmentMigration.Migrate(
+                        Main.Settings.CurrentFilterOptions,
+                        Main.Settings.CustomFilterOptions,
+                        n => new ListIndexNode { Value = n.Value, Index = n.Index });
                 }
             }
             else
@@ -87,6 +113,11 @@ internal class FilterManager
         var invItems = _serverData.PlayerInventories[0].Inventory.InventorySlotItems;
 
         await TaskUtils.CheckEveryFrameWithThrow(() => invItems != null, new CancellationTokenSource(500).Token);
+
+        // Drop locks whose item is no longer in the inventory (keeps the persisted set from
+        // accumulating stale entries). Safe here: stable, complete inventory read; no item dragging.
+        DynamicIgnore.PruneToInventory(invItems);
+
         Main.DropItems = [];
         Main.ClickWindowOffset = Main.GameController.Window.GetWindowRectangle().TopLeft;
 
@@ -96,6 +127,9 @@ internal class FilterManager
                 continue;
 
             if (Utility.CheckIgnoreCells(invItem, (12, 5), Main.Settings.IgnoredCells))
+                continue;
+
+            if (DynamicIgnore.IsLocked(invItem.Item))
                 continue;
 
             var testItem = new ItemData(invItem.Item, Main.GameController);

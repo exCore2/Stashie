@@ -61,8 +61,12 @@ public class StashieSettingsHandler
                 ImGui.TextColored(new Vector4N(0f, 1f, 0.022f, 1f), parent.ParentMenuName);
 
                 foreach (var filter in parent.Filters)
-                    if (Main.Settings.CustomFilterOptions.TryGetValue(parent.ParentMenuName + filter.FilterName,
-                            out var indexNode))
+                {
+                    // Render an assignment row for every loaded filter using the StashIndexNode the
+                    // loader already resolved (FilterTabById for editor-created filters, CustomFilterOptions
+                    // for legacy ones). Gating on CustomFilterOptions alone hid editor-created filters.
+                    var indexNode = filter.StashIndexNode;
+                    if (indexNode != null)
                     {
                         var strId = $"{filter.FilterName}##{parent.ParentMenuName + filter.FilterName}";
 
@@ -131,11 +135,19 @@ public class StashieSettingsHandler
 
                         ImGui.EndPopup();
                     }
-                    else
-                    {
-                        indexNode = new ListIndexNode { Value = "Ignore", Index = -1 };
-                    }
+                }
             };
+    }
+
+    // The full "Reload config" action: reload the active filter file into the stashing engine and
+    // rebuild the stash-tab assignment menu so added/removed filters appear. Shared by the manual
+    // "Reload config" button and the editor's save / auto-save paths, so edits apply live without a
+    // manual reload. GenerateTabMenu iterates Main.currentFilter, so guard against a missing file.
+    public static void ReloadConfig()
+    {
+        FilterManager.LoadCustomFilters();
+        if (Main.currentFilter != null)
+            GenerateTabMenu();
     }
 
     public static void DrawReloadConfigButton()
@@ -143,8 +155,7 @@ public class StashieSettingsHandler
         if (!ImGui.Button("Reload config"))
             return;
 
-        FilterManager.LoadCustomFilters();
-        GenerateTabMenu();
+        ReloadConfig();
         DebugWindow.LogMsg("Reloaded Stashie config", 2, Color.LimeGreen);
     }
 

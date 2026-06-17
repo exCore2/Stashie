@@ -20,6 +20,13 @@ public class StashieEditorHandler
     public static string FileSaveName = "";
     public static string SelectedFileName = "";
 
+    // Auto-save (debounced) of the in-memory editor model to the current filter file.
+    public static bool AutoSave = true;
+    private static string _lastSavedJson;
+    private static string _pendingJson;
+    private static DateTime _pendingSince;
+    private static string _autoSaveStatus = "";
+
     public static List<string> _files = [];
     public static FilterEditor.Filter condEditValue = new();
     public static FilterEditor.Filter tempCondValue = new();
@@ -30,6 +37,18 @@ public class StashieEditorHandler
     public static void ConverterMenu()
     {
         ImGui.TextUnformatted("This does not alter the main settings, this is only a filter file editor");
+
+        ImGui.Spacing();
+
+        if (ImGui.Button("Save Filter to File"))
+            SaveCurrentFilter();
+        ImGui.SameLine();
+        ImGui.Checkbox("Auto-save on edit", ref AutoSave);
+        ImGui.SameLine();
+        var target = !string.IsNullOrEmpty(FileSaveName) ? FileSaveName : SelectedFileName;
+        ImGui.TextDisabled(string.IsNullOrEmpty(target)
+            ? "(no file selected - set a name in Load / Save)"
+            : $"-> {target}.json   {_autoSaveStatus}");
 
         ImGui.Spacing();
 
@@ -60,177 +79,75 @@ public class StashieEditorHandler
                 Main.LogError($"Failed to load file, is it possible its not an older style?\n\t{file}", 15);
     }
 
-    public static void DrawEditorMenu()
+    // Writes the in-memory editor model to the current filter file. If that file is the one the
+    // stashing engine is using, run the full config reload (rules + tab-assignment menu) so edits
+    // take effect without a manual "Reload config".
+    public static void SaveCurrentFilter()
     {
-        if (Main.Settings.CurrentFilterOptions.ParentMenu == null)
+        var name = !string.IsNullOrEmpty(FileSaveName) ? FileSaveName : SelectedFileName;
+        if (string.IsNullOrEmpty(name))
+        {
+            Main.LogError("[Stashie] No filter file selected - set a name in Load / Save first.", 5);
+            return;
+        }
+
+        FileManager.SaveToFile(Main.Settings.CurrentFilterOptions, name);
+        try { _lastSavedJson = Newtonsoft.Json.JsonConvert.SerializeObject(Main.Settings.CurrentFilterOptions); }
+        catch { /* ignore */ }
+        _pendingJson = null;
+        _autoSaveStatus = $"saved {DateTime.Now:HH:mm:ss}";
+
+        if (name == Main.Settings.FilterFile.Value)
+            StashieSettingsHandler.ReloadConfig();
+    }
+
+    // Called every frame the Filter Editor tab is open. Writes the editor model to the current
+    // file ~1s after edits settle, then reloads it into the running stashing engine when it's the
+    // active filter file — so edits take effect live without a manual Save/reload. The 1s debounce
+    // keeps the reload from firing on every keystroke.
+    public static void AutoSaveTick()
+    {
+        if (!AutoSave) return;
+
+        var name = !string.IsNullOrEmpty(FileSaveName) ? FileSaveName : SelectedFileName;
+        if (string.IsNullOrEmpty(name) || Main.Settings.CurrentFilterOptions?.ParentMenu == null)
             return;
 
-        var tempFilters = new List<FilterEditor.ParentMenu>(Main.Settings.CurrentFilterOptions.ParentMenu);
+        string json;
+        try { json = Newtonsoft.Json.JsonConvert.SerializeObject(Main.Settings.CurrentFilterOptions); }
+        catch { return; }
+
+        if (_lastSavedJson == null) { _lastSavedJson = json; return; } // baseline; don't save on open
+        if (json == _lastSavedJson) { _pendingJson = null; return; }   // nothing changed
+
+        // Debounce: wait for edits to settle (~1s of no further changes) before writing.
+        if (json != _pendingJson) { _pendingJson = json; _pendingSince = DateTime.Now; return; }
+        if ((DateTime.Now - _pendingSince).TotalSeconds < 1.0) return;
+
+        FileManager.SaveToFile(Main.Settings.CurrentFilterOptions, name);
+        _lastSavedJson = json;
+        _pendingJson = null;
+
+        // Full config reload (engine rules + tab-assignment menu) when the saved file is the active
+        // filter file, mirroring the manual "Reload config" button so auto-saved edits apply live
+        // without it. GenerateTabMenu alone was missing before, so new filters didn't show up in the
+        // tab list until a manual reload.
+        var reloaded = name == Main.Settings.FilterFile.Value;
+        if (reloaded) StashieSettingsHandler.ReloadConfig();
+        _autoSaveStatus = $"{(reloaded ? "auto-saved + reloaded" : "auto-saved")} {DateTime.Now:HH:mm:ss}";
+    }
+
+    public static void DrawEditorMenu()
+    {
+        if (Main.Settings.CurrentFilterOptions?.ParentMenu == null)
+            return;
+
+        AutoSaveTick();
 
         if (!ImGui.CollapsingHeader("Filters", ImGuiTreeNodeFlags.DefaultOpen))
             return;
 
-        #region Parent
-
-        ImGui.Indent();
-
-        ImGui.InputTextWithHint("Filter Groups", "Group...", ref _editorGroupFilter, 100);
-        ImGui.InputTextWithHint("Filter Queries", "Query...", ref _editorQueryFilter, 100);
-        ImGui.InputTextWithHint("Filter Query Content", "Query Content...", ref _editorQueryContentFilter, 100);
-
-        for (var parentIndex = 0; parentIndex < tempFilters.Count; parentIndex++)
-        {
-            ImGui.PushID(parentIndex);
-
-            var currentParent = tempFilters[parentIndex];
-            if (!currentParent.MenuName.Contains(_editorGroupFilter, StringComparison.InvariantCultureIgnoreCase))
-                continue;
-
-            if (currentParent.Filters.All(x =>
-                    !x.FilterName.Contains(_editorQueryFilter, StringComparison.InvariantCultureIgnoreCase)))
-                continue;
-
-            if (currentParent.Filters.All(x =>
-                    !x.RawQuery.Contains(_editorQueryContentFilter, StringComparison.InvariantCultureIgnoreCase)))
-                continue;
-
-            ImGui.BeginChild("parentFilterGroup", Vector2N.Zero, ImGuiChildFlags.Border | ImGuiChildFlags.AutoResizeY);
-
-            if (ImGui.ArrowButton("ArrowButtonUp", ImGuiDir.Up))
-                if (parentIndex > 0)
-                {
-                    ResetEditingIdentifiers();
-                    (tempFilters[parentIndex - 1], tempFilters[parentIndex]) =
-                        (tempFilters[parentIndex], tempFilters[parentIndex - 1]);
-                    continue;
-                }
-
-            #region Parents Filters
-
-            ImGui.Indent();
-            ImGui.InputTextWithHint("Group Name", "\"Heist Items\" etc..", ref tempFilters[parentIndex].MenuName, 200);
-            ImGui.BeginChild("parentFilterGroup", Vector2N.Zero, ImGuiChildFlags.Border | ImGuiChildFlags.AutoResizeY);
-
-            #region Filter Query
-
-            for (var filterIndex = 0; filterIndex < tempFilters[parentIndex].Filters.Count; filterIndex++)
-            {
-                ImGui.PushID(filterIndex);
-                var currentFilter = currentParent.Filters[filterIndex];
-                if (!currentFilter.FilterName.Contains(_editorQueryFilter, StringComparison.InvariantCultureIgnoreCase))
-                    continue;
-
-                if (!currentFilter.RawQuery.Contains(_editorQueryContentFilter,
-                        StringComparison.InvariantCultureIgnoreCase))
-                    continue;
-
-                ImGui.InputTextWithHint("", "\"Heist Items\" etc..",
-                    ref tempFilters[parentIndex].Filters[filterIndex].FilterName, 200);
-
-                ImGui.SameLine();
-                CheckboxWithTooltip("Shifting", ref currentFilter.Shifting, "Holds Shift to bypass Tab Affinity.");
-                ImGui.SameLine();
-                CheckboxWithTooltip("Affinity", ref currentFilter.Affinity,
-                    "Assumes Affinity is set and won't change to selected stash tab\nwhen stashing items.");
-
-                #region Edit Button NEW
-
-                ImGui.SameLine();
-                var isEditing = IsCurrentEditorContext(parentIndex, filterIndex);
-
-                if (isEditing) BeginFilterEditWindow(parentIndex, filterIndex, tempFilters);
-
-                var editString = isEditing ? "Editing" : "Edit";
-                if (ImGui.Button($"{editString}"))
-                {
-                    if (isEditing)
-                    {
-                        ResetEditingIdentifiers();
-                    }
-                    else
-                    {
-                        condEditValue = new FilterEditor.Filter
-                        {
-                            FilterName = currentFilter.FilterName, Affinity = currentFilter.Affinity,
-                            RawQuery = currentFilter.RawQuery, Shifting = currentFilter.Shifting
-                        };
-
-                        tempCondValue = new FilterEditor.Filter
-                        {
-                            FilterName = currentFilter.FilterName, Affinity = currentFilter.Affinity,
-                            RawQuery = currentFilter.RawQuery, Shifting = currentFilter.Shifting
-                        };
-
-                        Editor = new EditorRecord(parentIndex, filterIndex);
-                    }
-                }
-
-                #endregion
-
-                ImGui.SameLine();
-                if (ImGui.Button("Delete"))
-                {
-                    ResetEditingIdentifiers();
-                    tempFilters[parentIndex].Filters.RemoveAt(filterIndex);
-                }
-
-                ImGui.PopID();
-            }
-
-            if (ImGui.Button("[=] Add New Filter"))
-            {
-                ResetEditingIdentifiers();
-                tempFilters[parentIndex].Filters.Add(new FilterEditor.Filter
-                    { FilterName = "", RawQuery = "", Affinity = false, Shifting = false });
-            }
-
-            #endregion
-
-            ImGui.EndChild();
-            ImGui.Unindent();
-
-            if (ImGui.ArrowButton("", ImGuiDir.Down))
-                if (parentIndex < tempFilters.Count - 1)
-                {
-                    ResetEditingIdentifiers();
-                    (tempFilters[parentIndex + 1], tempFilters[parentIndex]) =
-                        (tempFilters[parentIndex], tempFilters[parentIndex + 1]);
-                    continue;
-                }
-
-            ImGui.SameLine();
-
-            if (ImGui.Button("[X] Delete Group"))
-            {
-                tempFilters.RemoveAt(parentIndex);
-                ResetEditingIdentifiers();
-            }
-
-            #endregion
-
-            ImGui.Unindent();
-            ImGui.EndChild();
-            ImGui.Spacing();
-            ImGui.PopID();
-        }
-
-        ImGui.Unindent();
-        if (ImGui.Button("[=] Add New Group"))
-        {
-            ResetEditingIdentifiers();
-            tempFilters.Add(new FilterEditor.ParentMenu
-            {
-                MenuName = "",
-                Filters =
-                [
-                    new FilterEditor.Filter { FilterName = "", RawQuery = "", Affinity = false, Shifting = false }
-                ]
-            });
-        }
-
-        #endregion
-
-        Main.Settings.CurrentFilterOptions.ParentMenu = tempFilters;
+        FilterBuilderEditor.Draw();
     }
 
     private static void BeginFilterEditWindow(int parentIndex, int filterIndex,

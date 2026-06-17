@@ -21,6 +21,19 @@ public class FilterEditor
         public string FilterName;
         public string RawQuery;
         public bool Shifting = false;
+
+        public string Id;                 // NEW: stable GUID; assigned on create/load
+        public ConditionNode Conditions;  // NEW: optional structured tree (null => raw-only)
+
+        // Runtime-only compile state for the builder; ignored by both serializers
+        // (Newtonsoft for filter files, System.Text.Json for settings persistence).
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string _lastCompiled;
+
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool? _lastCompileOk;
     }
 }
 
