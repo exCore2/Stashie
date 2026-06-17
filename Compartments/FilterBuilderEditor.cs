@@ -353,16 +353,15 @@ public static class FilterBuilderEditor
     }
 
     // One bordered card per grabbed item: header + attribute quick-adds + mod rows.
-    private static void DrawGrabbedCard(ItemData item, bool canAdd, out bool remove)
+    private static void DrawGrabbedCard(GrabbedItem item, bool canAdd, out bool remove)
     {
         remove = false;
 
-        // ChipsForItem reads each section of the live ItemData defensively and won't throw; an
-        // item the game hasn't streamed into memory yet simply yields fewer (or no) chips and
-        // fills in on a later frame as the live data resolves (e.g. after pickup).
-        List<Chip> chips;
-        try { chips = ItemScanner.ChipsForItem(item).ToList(); }
-        catch { chips = []; }
+        // Render the FROZEN snapshot captured at grab time — never re-read the live entity here.
+        // Re-reading a picked-up item's reused memory slot was the source of the flickering huge
+        // values and the "<unknown>" scramble; ItemScanner.RefreshPool keeps this list current only
+        // while the source entity is still valid, then freezes it for good.
+        var chips = item.Chips ?? [];
 
         var className = chips.FirstOrDefault(c => c.Category == ChipCategory.Class)?.Display;
         var baseName = chips.FirstOrDefault(c => c.Category == ChipCategory.Base)?.Display;

@@ -154,6 +154,7 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
     {
         DynamicIgnore.HandleHotkey();
         ItemScanner.HandleGrabHotkey();
+        ItemScanner.RefreshPool();
 
         if (!StashingRequirementsMet())
         {
