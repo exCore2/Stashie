@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using ExileCore2;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 using Stashie.Classes;
 using Stashie.Compartments;
 using Stashie.Filter;

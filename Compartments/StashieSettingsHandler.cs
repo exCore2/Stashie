@@ -6,7 +6,7 @@ using ExileCore2;
 using ExileCore2.PoEMemory.Components;
 using ExileCore2.PoEMemory.MemoryObjects;
 using ExileCore2.Shared.Enums;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 using Stashie.Classes;
 using static Stashie.StashieCore;
 using Vector2N = System.Numerics.Vector2;
@@ -125,7 +125,7 @@ public class StashieSettingsHandler
                         }
 
                         ImGui.Spacing();
-                        ImGuiNative.igIndent(350);
+                        ImGui.Indent(350);
                         if (ImGui.Button("Close", new Vector2N(100, 20)))
                             ImGui.CloseCurrentPopup();
 
