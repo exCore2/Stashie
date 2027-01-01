@@ -91,6 +91,7 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
         else
         {
             StashieSettingsHandler.FilePicker();
+            FilterPreview.Draw();
             base.DrawSettings();
             FilterTabs?.Invoke();
         }
