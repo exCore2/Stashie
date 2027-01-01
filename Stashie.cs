@@ -110,7 +110,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
                 break;
 
             case "start_stashie":
-                if (TaskRunner.Has(CoroutineName)) ActionCoRoutine.StartDropItemsToStashCoroutine();
+                if (!TaskRunner.Has("Stashie_DropItemsToStash") && StashingRequirementsMet())
+                    ActionCoRoutine.StartDropItemsToStashCoroutine();
 
                 break;
         }
