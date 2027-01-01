@@ -13,6 +13,9 @@ namespace Stashie.Compartments;
 
 internal class ActionsHandler
 {
+    // The game reads input once per frame, so Shift has to stay down across a few frames around the click
+    private const int ShiftSettleMs = 50;
+
     public static int GetIndexOfCurrentVisibleTab()
     {
         return Main.GameController.Game.IngameState.IngameUi.StashElement.IndexVisibleStash;
@@ -169,15 +172,18 @@ internal class ActionsHandler
     {
         Input.SetCursorPos(stashResult.ClickPos + Main.ClickWindowOffset);
         await Task.Delay(Main.Settings.HoverItemDelay);
-        var shiftUsed = false;
         if (stashResult.ShiftForStashing)
         {
             Input.KeyDown(Keys.ShiftKey);
-            shiftUsed = true;
+            await Task.Delay(ShiftSettleMs);
+            Input.Click(MouseButtons.Left);
+            await Task.Delay(ShiftSettleMs);
+            Input.KeyUp(Keys.ShiftKey);
         }
-
-        Input.Click(MouseButtons.Left);
-        if (shiftUsed) Input.KeyUp(Keys.ShiftKey);
+        else
+        {
+            Input.Click(MouseButtons.Left);
+        }
 
         await Task.Delay(Main.Settings.StashItemDelay);
         return true;
