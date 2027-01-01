@@ -15,6 +15,9 @@ public static class TaskRunner
 
     public static void Run(Func<SyncTask<bool>> task, string name, Action onExit = null)
     {
+        // Only one task per name: cancel the old one so it does not keep running unseen
+        Stop(name);
+
         var cts = new CancellationTokenSource();
         Tasks[name] = cts;
         Task.Run(async () =>
