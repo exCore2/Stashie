@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using ExileCore2;
-using ImGuiNET;
+using Hexa.NET.ImGui;
 using Stashie.Classes;
 using Stashie.Compartments;
 using Stashie.Filter;
@@ -91,6 +91,7 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
         else
         {
             StashieSettingsHandler.FilePicker();
+            FilterPreview.Draw();
             base.DrawSettings();
             FilterTabs?.Invoke();
         }
@@ -110,7 +111,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
                 break;
 
             case "start_stashie":
-                if (TaskRunner.Has(CoroutineName)) ActionCoRoutine.StartDropItemsToStashCoroutine();
+                if (!TaskRunner.Has("Stashie_DropItemsToStash") && StashingRequirementsMet())
+                    ActionCoRoutine.StartDropItemsToStashCoroutine();
 
                 break;
         }
@@ -128,7 +130,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
     {
         if (!StashingRequirementsMet())
         {
-            TaskRunner.Stop("Stashie_DropItemsToStash");
+            if (TaskRunner.Has("Stashie_DropItemsToStash"))
+                ActionCoRoutine.StopCoroutine("Stashie_DropItemsToStash");
             return;
         }
 

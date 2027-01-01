@@ -11,7 +11,7 @@ internal class Utility
     public static void SaveDefaultConfigsToDisk()
     {
         WriteToNonExistentFile($"{StashieCore.Main.ConfigDirectory}\\example filter.txt",
-            "https://github.com/DetectiveSquirrel/Stashie/blob/master/Example%20Filter/Example.json");
+            "https://github.com/0xE0D59/Stashie2/blob/ExileCore2/Example%20Filters/Example.json");
     }
 
     public static void WriteToNonExistentFile(string path, string content)

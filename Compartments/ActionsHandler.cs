@@ -13,6 +13,9 @@ namespace Stashie.Compartments;
 
 internal class ActionsHandler
 {
+    // The game reads input once per frame, so Shift has to stay down across a few frames around the click
+    private const int ShiftSettleMs = 50;
+
     public static int GetIndexOfCurrentVisibleTab()
     {
         return Main.GameController.Game.IngameState.IngameUi.StashElement.IndexVisibleStash;
@@ -21,7 +24,10 @@ internal class ActionsHandler
     public static void CleanUp()
     {
         Input.KeyUp(Keys.LControlKey);
-        Input.KeyUp(Keys.Shift);
+        Input.KeyUp(Keys.ShiftKey);
+        // Cancelling mid key press can leave an arrow key down too
+        Input.KeyUp(Keys.Left);
+        Input.KeyUp(Keys.Right);
     }
 
     public static void HandleSwitchToTabEvent(object tab)
@@ -166,15 +172,18 @@ internal class ActionsHandler
     {
         Input.SetCursorPos(stashResult.ClickPos + Main.ClickWindowOffset);
         await Task.Delay(Main.Settings.HoverItemDelay);
-        var shiftUsed = false;
         if (stashResult.ShiftForStashing)
         {
             Input.KeyDown(Keys.ShiftKey);
-            shiftUsed = true;
+            await Task.Delay(ShiftSettleMs);
+            Input.Click(MouseButtons.Left);
+            await Task.Delay(ShiftSettleMs);
+            Input.KeyUp(Keys.ShiftKey);
         }
-
-        Input.Click(MouseButtons.Left);
-        if (shiftUsed) Input.KeyUp(Keys.ShiftKey);
+        else
+        {
+            Input.Click(MouseButtons.Left);
+        }
 
         await Task.Delay(Main.Settings.StashItemDelay);
         return true;
