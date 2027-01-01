@@ -128,7 +128,8 @@ public class StashieCore : BaseSettingsPlugin<StashieSettings>
     {
         if (!StashingRequirementsMet())
         {
-            TaskRunner.Stop("Stashie_DropItemsToStash");
+            if (TaskRunner.Has("Stashie_DropItemsToStash"))
+                ActionCoRoutine.StopCoroutine("Stashie_DropItemsToStash");
             return;
         }
 

@@ -13,20 +13,27 @@ public static class TaskRunner
 {
     private static readonly ConcurrentDictionary<string, CancellationTokenSource> Tasks = [];
 
-    public static void Run(Func<SyncTask<bool>> task, string name)
+    public static void Run(Func<SyncTask<bool>> task, string name, Action onExit = null)
     {
         var cts = new CancellationTokenSource();
         Tasks[name] = cts;
         Task.Run(async () =>
         {
-            var sTask = task();
-            while (sTask != null && !cts.Token.IsCancellationRequested)
+            try
             {
-                TaskUtils.RunOrRestart(ref sTask, () => null);
-                await TaskUtils.NextFrame();
+                var sTask = task();
+                while (sTask != null && !cts.Token.IsCancellationRequested)
+                {
+                    TaskUtils.RunOrRestart(ref sTask, () => null);
+                    await TaskUtils.NextFrame();
+                }
             }
-
-            Tasks.TryRemove(new KeyValuePair<string, CancellationTokenSource>(name, cts));
+            finally
+            {
+                // Runs on finish, cancel and error alike, after the task's last step
+                onExit?.Invoke();
+                Tasks.TryRemove(new KeyValuePair<string, CancellationTokenSource>(name, cts));
+            }
         });
     }
 
@@ -51,7 +58,7 @@ internal class ActionCoRoutine
     {
         Main.DebugTimer.Reset();
         Main.DebugTimer.Start();
-        TaskRunner.Run(DropToStashRoutine, "Stashie_DropItemsToStash");
+        TaskRunner.Run(DropToStashRoutine, "Stashie_DropItemsToStash", ActionsHandler.CleanUp);
     }
 
     public static void StopCoroutine(string routineName)

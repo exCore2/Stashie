@@ -21,7 +21,10 @@ internal class ActionsHandler
     public static void CleanUp()
     {
         Input.KeyUp(Keys.LControlKey);
-        Input.KeyUp(Keys.Shift);
+        Input.KeyUp(Keys.ShiftKey);
+        // Cancelling mid key press can leave an arrow key down too
+        Input.KeyUp(Keys.Left);
+        Input.KeyUp(Keys.Right);
     }
 
     public static void HandleSwitchToTabEvent(object tab)
