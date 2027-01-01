@@ -3,57 +3,10 @@
     {
       "Filters": [
         {
-          "FilterName": "Blight Annointed Items",
-          "RawQuery": "FindMods(\"grantedpassive\").Any(Values[0] >= -40000) || FindMods(\"BlightEnchantment\").Any(Values[0] >= -40000)",
-          "Shifting": true,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Convoking Wands [ilvl86]",
-          "RawQuery": "BaseName == \"Convoking Wand\" && ItemLevel >= 86",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Jewels",
-          "RawQuery": "ClassName == \"Jewel\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "City Square",
-          "RawQuery": "IsMap && BaseName == \"City Square Map\" && MapTier == 16 && !IsCorrupted && !IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "City Square Corrupted",
-          "RawQuery": "IsMap && BaseName == \"City Square Map\" && MapTier == 16 && IsCorrupted && !IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Vaal Temple Corrupted",
-          "RawQuery": "IsMap && BaseName == \"Vaal Temple Map\" && MapTier == 16 && IsCorrupted && !IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
-      "MenuName": "Overwrites"
-    },
-    {
-      "Filters": [
-        {
+          "Affinity": true,
           "FilterName": "Baiscally Everything",
           "RawQuery": "ClassName == \"StackableCurrency\"\n&& !ContainsString(Path, new string[] { \"CurrencyDelveCrafting\", \"CurrencyItemisedProphecy\", \"CurrencyAfflictionOrb\", \"Mushrune\", \"Essence\" })\n&& !ContainsString(BaseName, new string[] { \"Stacked Deck\", \"Catalyst\", \"Primeval Remnant\", \"Remnant\", \"Splinter\", \"Oil Extractor\" , \"Filled Coffin\"})",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Stacked Decks",
-          "RawQuery": "BaseName == \"Stacked Deck\"",
-          "Shifting": false,
-          "Affinity": false
+          "Shifting": false
         }
       ],
       "MenuName": "All Currency"
@@ -61,321 +14,208 @@
     {
       "Filters": [
         {
-          "FilterName": "All",
-          "RawQuery": "(ClassName == \"MapFragment\" || ClassName == \"LabyrinthMapItem\" || ContainsString(BaseName, new string[] { \"Splinter\", \"Scarab\" }))\n&& !ContainsString(BaseName, new string[] { \"Primeval Remnant\" })\n&& !ContainsString(Path, new string[] { \"CurrencyAfflictionShard\" })",
-          "Shifting": false,
-          "Affinity": true
-        }
-      ],
-      "MenuName": "Fragment Tab"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "Div Cars",
-          "RawQuery": "ClassName == \"DivinationCard\"",
-          "Shifting": false,
-          "Affinity": true
-        }
-      ],
-      "MenuName": "Div Cards Tab"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "All",
-          "RawQuery": "ContainsString(BaseName, new string[] { \"Essence\", \"Remnant\" }) \n&& !ClassName.Contains(\"Skill Gem\") && BaseName != \"Primeval Remnant\"",
-          "Shifting": false,
-          "Affinity": true
-        }
-      ],
-      "MenuName": "Essence Tab"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "All",
-          "RawQuery": "Path.Contains(\"CurrencyDelveCrafting\") || ClassName == \"DelveStackableSocketableCurrency\"",
-          "Shifting": false,
-          "Affinity": true
-        }
-      ],
-      "MenuName": "Delve Tab"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "Maps",
-          "RawQuery": "IsMap && !IsBlightMap && !IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "Ultimatum",
+          "RawQuery": "ClassName == \"UltimatumKey\"",
+          "Shifting": false
         },
         {
-          "FilterName": "Elder Guardian Maps",
-          "RawQuery": "IsMap && !IsBlightMap && IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": true
-        },
-        {
-          "FilterName": "Invitations",
-          "RawQuery": "ClassName == \"MiscMapItem\" && BaseName.Contains(\"Maven's Invitation\")",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "Djinn Barya",
+          "RawQuery": "ClassName == \"ItemisedSanctum\"",
+          "Shifting": false
         }
       ],
-      "MenuName": "Map Tab"
+      "MenuName": "Fragment"
     },
     {
       "Filters": [
         {
-          "FilterName": "Catalysts",
-          "RawQuery": "BaseName.Contains(\"Catalyst\") && ClassName != \"DivinationCard\"",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "All",
+          "RawQuery": "ContainsString(BaseName, new string[] { \"Essence\", \"Remnant\" }) \n&& ClassName == \"StackableCurrency\"",
+          "Shifting": false
         }
       ],
+      "MenuName": "Essence"
+    },
+    {
+      "Filters": [
+        {
+          "Affinity": true,
+          "FilterName": "Runes",
+          "RawQuery": "ClassName == \"SoulCore\" && BaseName.Contains(\"Rune\")",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Idols",
+          "RawQuery": "ClassName == \"SoulCore\" && BaseName.Contains(\"Idol\")",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Soul Cores",
+          "RawQuery": "ClassName == \"SoulCore\" && BaseName.Contains(\"Soul Core\")",
+          "Shifting": false
+        }
+      ],
+      "MenuName": "Augments"
+    },
+    {
+      "Filters": [],
       "MenuName": "Ultimatum"
     },
     {
-      "Filters": [
-        {
-          "FilterName": "Allflame",
-          "RawQuery": "ClassName == \"NecropolisPack\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Filled Coffin",
-          "RawQuery": "BaseName == \"Filled Coffin\"",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
-      "MenuName": "Necropolis"
+      "Filters": [],
+      "MenuName": "Augments"
     },
     {
       "Filters": [
         {
-          "FilterName": "Oils",
-          "RawQuery": "(BaseName.Contains(\"Oil\") && Path.Contains(\"Mushrune\")) || BaseName == \"Oil Extractor\"",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "Simulacrum Splinters",
+          "RawQuery": "ClassName == \"StackableCurrency\" && BaseName == \"Simulacrum Splinter\"",
+          "Shifting": false
         },
         {
-          "FilterName": "Blighted Maps",
-          "RawQuery": "IsMap && IsBlightMap && !IsElderGuardianMap",
-          "Shifting": false,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Liquid Emotions",
+          "RawQuery": "ClassName == \"StackableCurrency\" && BaseName.Contains(\"Liquid\")",
+          "Shifting": false
         }
       ],
-      "MenuName": "Blight Tab"
+      "MenuName": "Delirium"
     },
     {
-      "Filters": [
-        {
-          "FilterName": "Splinters",
-          "RawQuery": "Path.Contains(\"CurrencyAfflictionShard\")",
-          "Shifting": false,
-          "Affinity": true
-        },
-        {
-          "FilterName": "Simu Map",
-          "RawQuery": "Path.Contains(\"CurrencyAfflictionFragment\")",
-          "Shifting": false,
-          "Affinity": true
-        },
-        {
-          "FilterName": "Orbs",
-          "RawQuery": "Path.Contains(\"CurrencyAfflictionOrb\")",
-          "Shifting": false,
-          "Affinity": true
-        }
-      ],
-      "MenuName": "Delirium Tab"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "Incubators",
-          "RawQuery": "ClassName == \"IncubatorStackable\"",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
-      "MenuName": "Legion"
-    },
-    {
-      "Filters": [
-        {
-          "FilterName": "All",
-          "RawQuery": "ClassName == \"Amulet\" && BaseName.Contains(\"Talisman\") && Rarity != ItemRarity.Unique",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
+      "Filters": [],
       "MenuName": "Talismans"
     },
     {
       "Filters": [
         {
-          "FilterName": "Belt",
-          "RawQuery": "BaseName.Contains(\"Stygian\")",
-          "Shifting": false,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Bones",
+          "RawQuery": "ContainsString(BaseName, new string[] { \"Preserved\", \"Gnawed\", \"Ancient\", \"Altered Collarbone\" }) \n&& ClassName == \"StackableCurrency\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Abyss Omens",
+          "RawQuery": "ClassName == \"Omen\" && Path.Contains(\"Abyss\")",
+          "Shifting": false
         }
       ],
-      "MenuName": "Abyss Items"
+      "MenuName": "Abyss"
     },
     {
       "Filters": [
         {
-          "FilterName": "Tincture Flasks",
-          "RawQuery": "ClassName == \"Tincture\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Charms",
-          "RawQuery": "ClassName == \"AnimalCharm\"",
-          "Shifting": false,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Omens",
+          "RawQuery": "ClassName == \"Omen\"",
+          "Shifting": false
         }
       ],
-      "MenuName": "Affliction Items"
+      "MenuName": "Ritual"
     },
     {
       "Filters": [
         {
-          "FilterName": "Contracts",
-          "RawQuery": "ClassName.Contains(\"HeistContract\")",
-          "Shifting": false,
-          "Affinity": true
-        },
-        {
-          "FilterName": "Blueprints",
-          "RawQuery": "ClassName.Contains(\"HeistBlueprint\")",
-          "Shifting": false,
-          "Affinity": true
-        },
-        {
-          "FilterName": "Equipment",
-          "RawQuery": "ClassName.Contains(\"HeistEquipment\")",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Trinket",
-          "RawQuery": "ClassName.Contains(\"Trinket\")",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Objective",
-          "RawQuery": "ClassName.Contains(\"HeistObjective\")",
-          "Shifting": false,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Wombgifts",
+          "RawQuery": "ClassName == \"BrequelFruit\"",
+          "Shifting": false
         }
       ],
-      "MenuName": "Heist Locker"
+      "MenuName": "Breach"
     },
     {
       "Filters": [
         {
-          "FilterName": "Weapons",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && IsWeapon",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Jewelry",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Ring\" || ClassName == \"Amulet\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Belts",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Belt\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Helms",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Helmet\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Body Armours",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Body Armour\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Boots",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Boots\"",
-          "Shifting": false,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Gloves",
-          "RawQuery": "!IsIdentified && Rarity == ItemRarity.Rare && ItemLevel >= 60 && ItemLevel <= 74 && ClassName == \"Gloves\"",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
-      "MenuName": "Chaos Recipe (ilvl between 60-74)"
-    },
-    {
-      "Filters": [
-        {
+          "Affinity": true,
           "FilterName": "All",
           "RawQuery": "Rarity == ItemRarity.Unique && ClassName != \"Map\"",
-          "Shifting": false,
-          "Affinity": true
+          "Shifting": false
         }
       ],
       "MenuName": "Uniques"
     },
     {
-      "Filters": [
-        {
-          "FilterName": "All",
-          "RawQuery": "VeiledModCount > 0",
-          "Shifting": false,
-          "Affinity": false
-        }
-      ],
+      "Filters": [],
       "MenuName": "Veiled Items"
     },
     {
       "Filters": [
         {
-          "FilterName": "All",
-          "RawQuery": "ClassName.Contains(\"Flask\") && Rarity != ItemRarity.Unique",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "Flasks",
+          "RawQuery": "ClassName == \"ManaFlask\" || ClassName == \"LifeFlask\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Charms",
+          "RawQuery": "ClassName.Contains(\"UtilityFlask\")",
+          "Shifting": false
         }
       ],
-      "MenuName": "Flasks"
+      "MenuName": "Flasks and Charms"
     },
     {
       "Filters": [
         {
-          "FilterName": "All",
-          "RawQuery": "ClassName.Contains(\" Skill Gem\")",
-          "Shifting": false,
-          "Affinity": true
+          "Affinity": true,
+          "FilterName": "Uncut Skill Gems",
+          "RawQuery": "ClassName == \"UncutSkillGemStackable\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Uncut Spirit Gems",
+          "RawQuery": "ClassName == \"UncutReservationGemStackable\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Uncut Support Gems",
+          "RawQuery": "ClassName == \"UncutSupportGemStackable\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Active Skill Gems",
+          "RawQuery": "ClassName == \"Active Skill Gem\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": true,
+          "FilterName": "Support Skill Gems",
+          "RawQuery": "ClassName == \"Support Skill Gem\"",
+          "Shifting": false
         }
       ],
-      "MenuName": "Skill Gems"
+      "MenuName": "Gems"
     },
     {
       "Filters": [
         {
-          "FilterName": "All",
-          "RawQuery": "ClassName == \"Jewel\"\n|| ClassName == \"AbyssJewel\"\n|| BaseName.Contains(\"Cluster\") && Rarity != ItemRarity.Unique",
-          "Shifting": false,
-          "Affinity": false
+          "Affinity": false,
+          "FilterName": "Regular",
+          "RawQuery": "ContainsString(BaseName, new string[] { \"Emerald\", \"Ruby\", \"Saphire\" }) \n&& ClassName == \"Jewel\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": false,
+          "FilterName": "Time-Lost",
+          "RawQuery": "ContainsString(BaseName, \"Time-Lost\") \n&& ClassName == \"Jewel\"",
+          "Shifting": false
+        },
+        {
+          "Affinity": false,
+          "FilterName": "Diamonds",
+          "RawQuery": "ContainsString(BaseName, \"Diamond\") \n&& ClassName == \"Jewel\"",
+          "Shifting": false
         }
       ],
       "MenuName": "Jewels"
@@ -383,36 +223,30 @@
     {
       "Filters": [
         {
-          "FilterName": "6 Link",
-          "RawQuery": "SocketInfo.LargestLinkSize == 6",
-          "Shifting": true,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Waystones",
+          "RawQuery": "ClassName == \"Map\" && BaseName.Contains(\"Waystone\")",
+          "Shifting": false
         },
         {
-          "FilterName": "6 Sockets",
-          "RawQuery": "SocketInfo.SocketNumber == 6",
-          "Shifting": true,
-          "Affinity": false
+          "Affinity": true,
+          "FilterName": "Tablets",
+          "RawQuery": "BaseName.Contains(\"Tablet\") && ClassName == \"TowerAugmentation\"",
+          "Shifting": false
         }
       ],
-      "MenuName": "6 Link + 6 Sockets"
+      "MenuName": "Maps"
     },
     {
       "Filters": [
         {
-          "FilterName": "Rares",
-          "RawQuery": "!IsMap && Rarity == ItemRarity.Rare",
-          "Shifting": true,
-          "Affinity": false
-        },
-        {
-          "FilterName": "Magics",
-          "RawQuery": "!IsMap && Rarity == ItemRarity.Magic",
-          "Shifting": true,
-          "Affinity": false
+          "Affinity": false,
+          "FilterName": "Belts",
+          "RawQuery": "BaseName.Contains(\"Belt\") && Rarity == ItemRarity.Normal",
+          "Shifting": false
         }
       ],
-      "MenuName": "Left overs"
+      "MenuName": "Chance Bases"
     }
   ]
 }
